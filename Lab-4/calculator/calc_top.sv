@@ -9,28 +9,28 @@ module calc_top(
     output logic [6:0] HEX1,
     output logic [6:0] HEX0
 );
-    logic [3:0] regA, regB;
-    logic [4:0] sum;
+
+    logic [3:0] A_reg, B_reg;
+    logic [4:0] total;
 
     always_ff @(posedge KEY[1]) begin
         if (!KEY[0]) begin
-            regA <= 4'd0;
-            regB <= 4'd0;
+            A_reg <= 0;
+            B_reg <= 0;
         end else begin
-            if (SW[9]) regA <= SW[3:0];
-            if (SW[8]) regB <= SW[3:0];
+            if (SW[9]) A_reg <= SW[3:0];
+            if (SW[8]) B_reg <= SW[3:0];
         end
     end
 
-    assign sum = regA + regB;
-    assign LEDR = SW;
+    assign total = A_reg + B_reg;
+    assign LEDR  = SW;
 
-    // Displays
-    sevenseg dispA(.data(regA), .segments(HEX5));
-    sevenseg dispB(.data(regB), .segments(HEX3));
-    sevenseg dispSumLo(.data(sum[3:0]), .segments(HEX0));
-    sevenseg dispSumHi(.data({3'b000, sum[4]}), .segments(HEX1));
+    sevenseg hexA(.data(A_reg),       .segments(HEX5));
+    sevenseg hexB(.data(B_reg),       .segments(HEX3));
+    sevenseg sum0(.data(total[3:0]),  .segments(HEX0));
+    sevenseg sum1(.data({3'b000,total[4]}), .segments(HEX1));
 
-    assign HEX4 = 7'b1111111; // off
-    assign HEX2 = 7'b1111111; // off
+    assign HEX4 = 7'b1111111;
+    assign HEX2 = 7'b1111111;
 endmodule
