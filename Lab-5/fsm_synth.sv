@@ -1,4 +1,4 @@
-module fsm_gates(
+module fsm_synth(
     input  logic clk,
     input  logic RESETN,
     input  logic ENTER,
@@ -6,7 +6,7 @@ module fsm_gates(
     output logic LOCKED,
     output logic savePW,
     output logic saveAT,
-    output logic [3:0] present_state
+    output logic [2:0] present_state
 );
 
     typedef enum logic [2:0] {
@@ -18,29 +18,24 @@ module fsm_gates(
 
     state_t current_state, next_state;
 
+    logic match_sync;
+    always_ff @(posedge clk) begin
+        if (~RESETN)
+            match_sync <= 1'b0;
+        else
+            match_sync <= MATCH;
+    end
+
     always_comb begin
         LOCKED  = 0;
         savePW  = 0;
         saveAT  = 0;
 
         case (current_state)
-            S_OPEN_WAIT: begin
-                LOCKED = 0;
-            end
-
-            S_OPEN_HELD: begin
-                LOCKED = 0;
-                savePW = 1;
-            end
-
-            S_LOCKED_WAIT: begin
-                LOCKED = 1;
-            end
-
-            S_LOCKED_HELD: begin
-                LOCKED = 1;
-                saveAT = 1;
-            end
+            S_OPEN_WAIT:    LOCKED = 0;
+            S_OPEN_HELD:    begin LOCKED = 0; savePW = 1; end
+            S_LOCKED_WAIT:  LOCKED = 1;
+            S_LOCKED_HELD:  begin LOCKED = 1; saveAT = 1; end
         endcase
     end
 
@@ -50,7 +45,7 @@ module fsm_gates(
             S_OPEN_WAIT:    if (~ENTER) next_state = S_OPEN_HELD;
             S_OPEN_HELD:    if (ENTER)  next_state = S_LOCKED_WAIT;
             S_LOCKED_WAIT:  if (~ENTER) next_state = S_LOCKED_HELD;
-            S_LOCKED_HELD:  if (ENTER)  next_state = (MATCH ? S_OPEN_WAIT : S_LOCKED_WAIT);
+            S_LOCKED_HELD:  if (ENTER)  next_state = (match_sync ? S_OPEN_WAIT : S_LOCKED_WAIT);
         endcase
     end
 
