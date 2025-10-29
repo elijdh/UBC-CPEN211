@@ -33,7 +33,7 @@ module cpu_top (
 
 // Choose which design to implement
 	localparam enum { ALU, REGFILE, CPU }
-		DESIGN = ALU;
+		DESIGN = REGFILE;
 
 	
 // Design follows below:
