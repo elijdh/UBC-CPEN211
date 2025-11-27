@@ -20,9 +20,9 @@ const pixel_t blu = 0x001F;
 /* Player state */
 typedef struct
 {
-    int x, y;
-    int dx, dy;
-    pixel_t color;
+	int x, y;
+	int dx, dy;
+	pixel_t color;
 } Player;
 
 /* Interrupt setup prototypes */
@@ -60,374 +60,365 @@ volatile int *mtime_ptr = (int *)MTIME_BASE;
 
 /* 7-segment score display */
 uint8_t HEX_DIGITS[10] = {
-    0x3F, 0x06, 0x5B, 0x4F, 0x66,
-    0x6D, 0x7D, 0x07, 0x7F, 0x67};
+	0x3F, 0x06, 0x5B, 0x4F, 0x66,
+	0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void writeScores()
 {
-    *HEX03 = HEX_DIGITS[score1];
-    *HEX45 = HEX_DIGITS[score2];
+	*HEX03 = HEX_DIGITS[score1];
+	*HEX45 = HEX_DIGITS[score2];
 }
 
 /* VGA drawing helpers */
 void drawPixel(int y, int x, pixel_t c)
 {
-    pVGA[(y << YSHIFT) + x] = c;
+	pVGA[(y << YSHIFT) + x] = c;
 }
 
 void rect(int y1, int y2, int x1, int x2, pixel_t c)
 {
-    for (int y = y1; y < y2; y++)
-        for (int x = x1; x < x2; x++)
-            drawPixel(y, x, c);
+	for (int y = y1; y < y2; y++)
+		for (int x = x1; x < x2; x++)
+			drawPixel(y, x, c);
 }
 
 /* Check boundaries + check for any non-black pixel */
 int isCollision(int y, int x)
 {
-    if (x <= 0 || x >= MAX_X - 1)
-        return 1;
-    if (y <= 0 || y >= MAX_Y - 1)
-        return 1;
-    return (pVGA[(y << YSHIFT) + x] != blk);
+	if (x <= 0 || x >= MAX_X - 1)
+		return 1;
+	if (y <= 0 || y >= MAX_Y - 1)
+		return 1;
+	return (pVGA[(y << YSHIFT) + x] != blk);
 }
 
 int movePlayer(Player *p)
 {
-    int nx = p->x + p->dx;
-    int ny = p->y + p->dy;
-    if (isCollision(ny, nx))
-        return 1;
-    p->x = nx;
-    p->y = ny;
-    drawPixel(ny, nx, p->color);
-    return 0;
+	int nx = p->x + p->dx;
+	int ny = p->y + p->dy;
+	if (isCollision(ny, nx))
+		return 1;
+	p->x = nx;
+	p->y = ny;
+	drawPixel(ny, nx, p->color);
+	return 0;
 }
 
 /* Very basic bot movement: go forward if possible, else try left, else right */
 void robotAI(Player *b)
 {
-    int fx = b->x + b->dx, fy = b->y + b->dy;
-    int lx = b->x - b->dy, ly = b->y + b->dx;
-    int rx = b->x + b->dy, ry = b->y - b->dx;
+	int fx = b->x + b->dx, fy = b->y + b->dy;
+	int lx = b->x - b->dy, ly = b->y + b->dx;
+	int rx = b->x + b->dy, ry = b->y - b->dx;
 
-    if (!isCollision(fy, fx))
-        return;
+	if (!isCollision(fy, fx))
+		return;
 
-    if (!isCollision(ly, lx))
-    {
-        int t = b->dx;
-        b->dx = -b->dy;
-        b->dy = t;
-        return;
-    }
-    if (!isCollision(ry, rx))
-    {
-        int t = b->dx;
-        b->dx = b->dy;
-        b->dy = -t;
-        return;
-    }
+	if (!isCollision(ly, lx))
+	{
+		int t = b->dx;
+		b->dx = -b->dy;
+		b->dy = t;
+		return;
+	}
+	if (!isCollision(ry, rx))
+	{
+		int t = b->dx;
+		b->dx = b->dy;
+		b->dy = -t;
+		return;
+	}
 }
 
 /* Arena + round setup */
 void resetArena()
 {
-    rect(0, MAX_Y, 0, MAX_X, blk);
+	rect(0, MAX_Y, 0, MAX_X, blk);
 
-    /* Border */
-    for (int x = 0; x < MAX_X; x++)
-    {
-        drawPixel(0, x, wht);
-        drawPixel(MAX_Y - 1, x, wht);
-    }
-    for (int y = 0; y < MAX_Y; y++)
-    {
-        drawPixel(y, 0, wht);
-        drawPixel(y, MAX_X - 1, wht);
-    }
+	/* Border */
+	for (int x = 0; x < MAX_X; x++)
+	{
+		drawPixel(0, x, wht);
+		drawPixel(MAX_Y - 1, x, wht);
+	}
+	for (int y = 0; y < MAX_Y; y++)
+	{
+		drawPixel(y, 0, wht);
+		drawPixel(y, MAX_X - 1, wht);
+	}
 
-    /* Obstacles */
-    rect(30, 40, 50, 70, wht);
-    rect(70, 75, 20, 140, wht);
-    rect(10, 100, 5, 7, wht);
+	/* Obstacles */
+	rect(30, 40, 50, 70, wht);
+	rect(70, 75, 20, 140, wht);
+	rect(10, 100, 5, 7, wht);
 }
 
 void startRound()
 {
-    resetArena();
+	resetArena();
 
-    p1.x = MAX_X / 3;
-    p1.y = MAX_Y / 2;
-    p1.dx = 1;
-    p1.dy = 0;
-    p1.color = red;
-    drawPixel(p1.y, p1.x, p1.color);
+	p1.x = MAX_X / 3;
+	p1.y = MAX_Y / 2;
+	p1.dx = 1;
+	p1.dy = 0;
+	p1.color = red;
+	drawPixel(p1.y, p1.x, p1.color);
 
-    bot.x = 2 * MAX_X / 3;
-    bot.y = MAX_Y / 2;
-    bot.dx = -1;
-    bot.dy = 0;
-    bot.color = blu;
-    drawPixel(bot.y, bot.x, bot.color);
+	bot.x = 2 * MAX_X / 3;
+	bot.y = MAX_Y / 2;
+	bot.dx = -1;
+	bot.dy = 0;
+	bot.color = blu;
+	drawPixel(bot.y, bot.x, bot.color);
 
-    pendingTurn = 0;
-    round_result = 0;
-    game_running = 1;
-    *LEDR_ptr = 0;
+	pendingTurn = 0;
+	round_result = 0;
+	game_running = 1;
+	*LEDR_ptr = 0;
 }
 
 /* Apply a pending turn requested by the KEY ISR */
 void applyTurn(Player *p)
 {
-    if (!pendingTurn)
-        return;
+	if (!pendingTurn)
+		return;
 
-    int dx = p->dx, dy = p->dy;
+	int dx = p->dx, dy = p->dy;
 
-    if (pendingTurn == +1)
-    { // right
-        p->dx = dy;
-        p->dy = -dx;
-    }
-    else if (pendingTurn == -1)
-    { // left
-        p->dx = -dy;
-        p->dy = dx;
-    }
+	if (pendingTurn == +1)
+	{ // right
+		p->dx = dy;
+		p->dy = -dx;
+	}
+	else if (pendingTurn == -1)
+	{ // left
+		p->dx = -dy;
+		p->dy = dx;
+	}
 
-    pendingTurn = 0;
-    *LEDR_ptr = 0;
+	pendingTurn = 0;
+	*LEDR_ptr = 0;
 }
 
 /* Main interrupt dispatcher */
 void handler()
 {
-    int mcause;
-    __asm__ volatile("csrr %0, mcause" : "=r"(mcause));
+	int mcause;
+	__asm__ volatile("csrr %0, mcause" : "=r"(mcause));
 
-    if (mcause == 0x80000003)
-        SWI_ISR();
-    else if (mcause == 0x80000007)
-        mtimer_ISR();
-    else if (mcause == 0x80000010)
-        itimer_ISR();
-    else if (mcause == 0x80000012)
-        KEY_ISR();
+	if (mcause == 0x80000003)
+		SWI_ISR();
+	else if (mcause == 0x80000007)
+		mtimer_ISR();
+	else if (mcause == 0x80000010)
+		itimer_ISR();
+	else if (mcause == 0x80000012)
+		KEY_ISR();
 }
 
 /* Software interrupt (not used) */
 void SWI_ISR()
 {
-    volatile int *mtime = (int *)MTIME_BASE;
-    counter = 0b1111111100;
-    mtime[4] = 0;
+	volatile int *mtime = (int *)MTIME_BASE;
+	counter = 0b1111111100;
+	mtime[4] = 0;
 }
 
 /* Timer ISR - moves players + checks crashes */
 void mtimer_ISR()
 {
-    volatile unsigned int *mtime = (unsigned int *)MTIME_BASE;
-    int64 cmp = (((int64)mtime[3]) << 32) | mtime[2];
+	volatile unsigned int *mtime = (unsigned int *)MTIME_BASE;
+	int64 cmp = (((int64)mtime[3]) << 32) | mtime[2];
 
-    int sw = *SW_ptr & 0x3FF;
-    if (sw < 1)
-        sw = 1;
+	int sw = *SW_ptr & 0x3FF;
+	if (sw < 1)
+		sw = 1;
 
-    /* Adjust timing so main loop still runs */
-    int64 step = ((int64)quarter_clock * 6) / sw;
+	/* Adjust timing so main loop still runs */
+	int64 step = ((int64)quarter_clock * 6) / sw;
 
-    cmp += step;
-    mtime[2] = (unsigned)cmp;
-    mtime[3] = (unsigned)(cmp >> 32);
+	cmp += step;
+	mtime[2] = (unsigned)cmp;
+	mtime[3] = (unsigned)(cmp >> 32);
 
-    counter++;
+	counter++;
 
-    if (!game_running || round_result != 0)
-        return;
+	if (!game_running || round_result != 0)
+		return;
 
-    int p1Dead = 0, p2Dead = 0;
+	int p1Dead = 0, p2Dead = 0;
 
-    applyTurn(&p1);
-    if (movePlayer(&p1))
-        p1Dead = 1;
+	applyTurn(&p1);
+	if (movePlayer(&p1))
+		p1Dead = 1;
 
-    robotAI(&bot);
-    if (movePlayer(&bot))
-        p2Dead = 1;
+	robotAI(&bot);
+	if (movePlayer(&bot))
+		p2Dead = 1;
 
-    if (p1Dead || p2Dead)
-    {
-        if (p1Dead && !p2Dead)
-            round_result = 1;
-        else if (!p1Dead && p2Dead)
-            round_result = 2;
-        else
-            round_result = 3;
+	if (p1Dead || p2Dead)
+	{
+		if (p1Dead && !p2Dead)
+			round_result = 1;
+		else if (!p1Dead && p2Dead)
+			round_result = 2;
+		else
+			round_result = 3;
 
-        game_running = 0;
-    }
+		game_running = 0;
+	}
 }
 
 /* Interval timer (not used by the game) */
 void itimer_ISR()
 {
-    volatile int *timer = (int *)TIMER_BASE;
-    timer[0] = 0;
+	volatile int *timer = (int *)TIMER_BASE;
+	timer[0] = 0;
 
-    int nd = digit + KEY_dir;
-    if (nd >= 0 && nd < 10)
-        digit = nd;
+	int nd = digit + KEY_dir;
+	if (nd >= 0 && nd < 10)
+		digit = nd;
 }
 
 /* KEY ISR - handles left/right presses */
 void KEY_ISR()
 {
-    int pressed = KEY_ptr[3];
-    KEY_ptr[3] = pressed;
+	int pressed = KEY_ptr[3];
+	KEY_ptr[3] = pressed;
 
-    if (pressed & 0x1)
-        pendingTurn = (pendingTurn == +1 ? 0 : +1);
-    if (pressed & 0x2)
-        pendingTurn = (pendingTurn == -1 ? 0 : -1);
+	if (pressed & 0x1)
+		pendingTurn = (pendingTurn == +1 ? 0 : +1);
+	if (pressed & 0x2)
+		pendingTurn = (pendingTurn == -1 ? 0 : -1);
 
-    /* Show pending direction on LEDs */
-    *LEDR_ptr = (pendingTurn == +1 ? 1 : 0) |
-                (pendingTurn == -1 ? 2 : 0);
+	/* Show pending direction on LEDs */
+	*LEDR_ptr = (pendingTurn == +1 ? 1 : 0) |
+				(pendingTurn == -1 ? 2 : 0);
 }
 
 /* Timer / KEY config */
 void set_mtimer()
 {
-    volatile int *mt = (int *)MTIME_BASE;
-    unsigned h, l, carry, L;
+	volatile int *mt = (int *)MTIME_BASE;
+	unsigned h, l, carry, L;
 
-    do
-    {
-        h = mt[1];
-        l = mt[0];
-    } while (mt[1] != h);
+	do
+	{
+		h = mt[1];
+		l = mt[0];
+	} while (mt[1] != h);
 
-    L = l + quarter_clock;
-    carry = (L < l) ? 1 : 0;
-    mt[2] = L;
-    mt[3] = h + carry;
+	L = l + quarter_clock;
+	carry = (L < l) ? 1 : 0;
+	mt[2] = L;
+	mt[3] = h + carry;
 }
 
 void set_itimer()
 {
-    volatile int *t = (int *)TIMER_BASE;
-    int load = clock_rate;
-    t[2] = load & 0xFFFF;
-    t[3] = load >> 16;
-    t[1] = 0x7;
+	volatile int *t = (int *)TIMER_BASE;
+	int load = clock_rate;
+	t[2] = load & 0xFFFF;
+	t[3] = load >> 16;
+	t[1] = 0x7;
 }
 
 void set_KEY()
 {
-    KEY_ptr[3] = 0xF;
-    KEY_ptr[2] = 0xF;
+	KEY_ptr[3] = 0xF;
+	KEY_ptr[2] = 0xF;
 }
 
-/* "Useless work" - draw a small moving color strip + blink LED9 */
+/* "Useless work" - blink LED9 */
 static int fract_y = 0;
 
 pixel_t fractColor(int x, int y, int frame)
 {
-    int r = ((x + frame) & 15);
-    int g = ((y + frame / 2) & 15);
-    int b = ((x + y + frame) & 15);
-    return (pixel_t)((r << 11) | (g << 5) | b);
+	int r = ((x + frame) & 15);
+	int g = ((y + frame / 2) & 15);
+	int b = ((x + y + frame) & 15);
+	return (pixel_t)((r << 11) | (g << 5) | b);
 }
 
 int iterate(int x, int y)
 {
-    return (x ^ y) & 31;
-}
-
-void drawFractalRow(int y, int frame)
-{
-    for (int x = 0; x < MAX_X; x++)
-        pVGA[(y << YSHIFT) + x] = fractColor(x, y, frame);
+	return (x ^ y) & 31;
 }
 
 void useless_work()
 {
-    static int frame = 0;
+	static int frame = 0;
 
-    /* Only draw a few rows at the top */
-    drawFractalRow(fract_y, frame);
+	fract_y++;
+	if (fract_y >= 5)
+		fract_y = 0;
 
-    fract_y++;
-    if (fract_y >= 5)
-        fract_y = 0;
+	frame++;
 
-    frame++;
-
-    /* blink LED9 */
-    static int blink = 0;
-    blink++;
-    if (blink > 20000)
-    {
-        *LEDR_ptr ^= (1 << 9);
-        blink = 0;
-    }
+	/* blink LED9 */
+	static int blink = 0;
+	blink++;
+	if (blink > 20000)
+	{
+		*LEDR_ptr ^= (1 << 9);
+		blink = 0;
+	}
 }
 
 /* Main program */
 int main()
 {
-    printf("start\n");
+	printf("start\n");
 
-    set_mtimer();
-    set_itimer();
-    set_KEY();
+	set_mtimer();
+	set_itimer();
+	set_KEY();
 
-    int mstatus_value = 0b1000;
-    int mtvec_value = (int)&handler;
-    int mie_value;
+	int mstatus_value = 0b1000;
+	int mtvec_value = (int)&handler;
+	int mie_value;
 
-    __asm__ volatile("csrc mstatus,%0" ::"r"(mstatus_value));
-    __asm__ volatile("csrw mtvec,%0" ::"r"(mtvec_value));
+	__asm__ volatile("csrc mstatus,%0" ::"r"(mstatus_value));
+	__asm__ volatile("csrw mtvec,%0" ::"r"(mtvec_value));
 
-    __asm__ volatile("csrr %0, mie" : "=r"(mie_value));
-    __asm__ volatile("csrc mie,%0" ::"r"(mie_value));
+	__asm__ volatile("csrr %0, mie" : "=r"(mie_value));
+	__asm__ volatile("csrc mie,%0" ::"r"(mie_value));
 
-    mie_value = 0x50088;
-    __asm__ volatile("csrs mie,%0" ::"r"(mie_value));
-    __asm__ volatile("csrs mstatus,%0" ::"r"(mstatus_value));
+	mie_value = 0x50088;
+	__asm__ volatile("csrs mie,%0" ::"r"(mie_value));
+	__asm__ volatile("csrs mstatus,%0" ::"r"(mstatus_value));
 
-    mtime_ptr[4] = 1;
+	mtime_ptr[4] = 1;
 
-    score1 = 0;
-    score2 = 0;
-    writeScores();
-    startRound();
+	score1 = 0;
+	score2 = 0;
+	writeScores();
+	startRound();
 
-    while (1)
-    {
-        useless_work();
+	while (1)
+	{
+		useless_work();
 
-        /* Check if ISR ended the round */
-        if (round_result != 0)
-        {
-            if (round_result == 1)
-                score2++;
-            else if (round_result == 2)
-                score1++;
+		/* Check if ISR ended the round */
+		if (round_result != 0)
+		{
+			if (round_result == 1)
+				score2++;
+			else if (round_result == 2)
+				score1++;
 
-            writeScores();
+			writeScores();
 
-            if (score1 == 9 || score2 == 9)
-            {
-                pixel_t win = (score1 == 9 ? red : blu);
-                rect(0, MAX_Y, 0, MAX_X, win);
-                printf("GAME OVER\n");
-                while (1)
-                    ;
-            }
+			if (score1 == 9 || score2 == 9)
+			{
+				pixel_t win = (score1 == 9 ? red : blu);
+				rect(0, MAX_Y, 0, MAX_X, win);
+				printf("GAME OVER\n");
+				while (1)
+					;
+			}
 
-            startRound();
-        }
-    }
+			startRound();
+		}
+	}
 }
