@@ -1,0 +1,26 @@
+# Quartus
+db/
+incremental_db/
+output_files/
+simulation/
+greybox_tmp/
+*.qws
+*.qdf
+*.rpt
+*.sof
+*.pof
+
+# Questa / ModelSim
+work/
+transcript
+*.wlf
+*.mpf
+*.mti
+
+# Editor backups
+*.bak
+
+# Nios V builds
+*.elf
+*.o
+gdbopxdriscv.ini
